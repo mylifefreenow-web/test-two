@@ -49,7 +49,7 @@ button{padding:10px 14px;min-height:44px}.st{min-height:0;padding:0 4px;font-siz
 #hd{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;color:#fff;padding:12px 14px;background:#0a7cff}#hdt{font-size:22px;font-weight:700}#hdc{font-size:15px;font-variant-numeric:tabular-nums}
 html{font-size:calc(17px*var(--z,1))}body{font-size:1rem}
 .sp{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top,0px)}.sec{padding:8px 12px;border-bottom:1px solid var(--bd)}.sec h4{margin:4px 0 8px;color:var(--mu)}.sec .bar{padding:6px 0}.sec .bar b{flex:1}
-#bd,#q,.dl input,#li,.it input[type=text]{font-size:max(16px,1rem)}#ti{font-size:max(16px,1.2rem)}.st{font-size:1.5rem}.m{font-size:1.2rem}.tg{font-size:1.05rem;width:1.2rem}.pth,#meta{font-size:.78rem}#back{font-size:1.05rem}.up{font-size:1.12rem}#hdt{font-size:1.3rem}#hdc{font-size:.9rem}.row{min-height:2.8rem}button{min-height:2.6rem}.cl,.st,.m{min-height:0}.dl{width:min(90vw,26rem)}
+#bd,#q,.dl input,#li,.it input[type=text]{font-size:max(16px,1rem)}#ti{font-size:max(16px,1.2rem)}.st{font-size:1.5rem}.m{font-size:1.2rem}.tg{font-size:1.05rem;width:1.2rem}.pth,#meta{font-size:.78rem}#back{font-size:1.05rem}.up{font-size:1.12rem}#hdt{font-size:1.3rem}#hdv{font-size:.7rem;font-weight:600;opacity:.9;margin-left:8px;white-space:nowrap}#hdc{font-size:.9rem}.row{min-height:2.8rem}button{min-height:2.6rem}.cl,.st,.m{min-height:0}.dl{width:min(90vw,26rem)}
 #sv{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);padding:6px 16px;border-radius:20px;background:var(--mu);color:#fff;font-size:.95rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}#sv.show{opacity:.95}#sv.ok{background:#30a46c}
 #bk2,#bk3{display:none;background:var(--ac);color:#fff;border:0;font-weight:700;font-size:1.1rem;padding:10px 20px;min-height:3rem}@media(max-width:700px){#bk2,#bk3{display:inline-block}}#bk2:disabled{opacity:.35}
 
@@ -57,7 +57,7 @@ html{font-size:calc(17px*var(--z,1))}body{font-size:1rem}
 </style></head>
 <body>
 <div id="sv"></div><div id="app">
-<aside id="sb"><div id="hd"><span id="hdt"></span><span id="hdc"></span></div>
+<aside id="sb"><div id="hd"><span><span id="hdt"></span><small id="hdv"></small></span><span id="hdc"></span></div>
  <div class="bar"><input id="q" type="search" placeholder="検索(フォルダ名・タイトル・本文)"></div>
  <div class="bar" style="padding-top:0"><button id="nf">＋フォルダ</button><button id="nn">＋メモ</button><button id="nl">＋リスト</button></div>
  <div id="highlights"></div><div id="tree"></div>
@@ -81,7 +81,8 @@ const $=s=>document.querySelector(s);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let N=[],sel=null,q='',tv=false,drag=null,db=null,tm=null,st='保存済み';
-const byId=id=>N.find(n=>n.id===id);
+let IX=null,IXN=null,IXL=-1;
+const byId=id=>{if(IXN!==N||IXL!==N.length){IX=new Map();for(const n of N)if(!IX.has(n.id))IX.set(n.id,n);IXN=N;IXL=N.length}return IX.get(id)};
 let sortMode='manual';
 const kids=(p,raw)=>{const a=N.filter(n=>n.parentId===p&&!n.trashedAt&&!n.arch),m=sortMode;if(raw||m=='manual')return a.sort((x,y)=>x.order-y.order);const f=(x,y)=>m=='name'?norm(x.name).localeCompare(norm(y.name),'ja'):m=='upd'?(y.updatedAt||0)-(x.updatedAt||0):(y.pri||0)-(x.pri||0)||x.order-y.order;return a.sort((x,y)=>(x.type=='folder'?0:1)-(y.type=='folder'?0:1)||f(x,y))};
 function isDesc(a,b){let c=byId(b);while(c){if(c.parentId===a)return true;c=byId(c.parentId)}return false}
@@ -99,14 +100,13 @@ function folderReason(n){let c=byId(n.parentId),a=[];while(c){if(c.type==='folde
 function folderScore(n){let c=byId(n.parentId),v=0;while(c){if(c.type==='folder')v=Math.max(v,c.pri||0);c=byId(c.parentId)}return v}
 function importance(n){if(!n||n.sys)return 0;if(n.type==='folder')return n.pri||0;return Math.max(n.pri||0,folderScore(n),0)}
 function openHighlight(n){sel=n.id;if(n.type==='folder'){if(mob()){cur=n.id}else n.open=true;render()}else{document.body.classList.add('edit');render();setTimeout(()=>$('#ti')&&$('#ti').focus(),0)}}
-function openHighlight(n){sel=n.id;if(n.type==='folder'){if(mob()){cur=n.id}else n.open=true;render()}else{document.body.classList.add('edit');render();setTimeout(()=>$('#ti')&&$('#ti').focus(),0)}}
-function openHighlight(n){sel=n.id;if(n.type==='folder'){if(mob()){cur=n.id}else n.open=true;render()}else{document.body.classList.add('edit');render();setTimeout(()=>$('#ti')&&$('#ti').focus(),0)}}
 function renderHighlights(){const h=$('#highlights');h.innerHTML='';if(q||tv||av||cur)return;const S=loadSet(),pins=N.filter(n=>n.type==='note'&&!n.sys&&!inTrash(n)&&n.pinned),folders=N.filter(n=>n.type==='folder'&&!n.sys&&!inTrash(n)&&n.pri>=4).sort((a,b)=>(b.pri||0)-(a.pri||0)||norm(a.name).localeCompare(norm(b.name),'ja')),IM=new Map(),notes=N.filter(n=>{if(n.type!=='note'||n.sys||inTrash(n))return false;const v=importance(n);IM.set(n.id,v);return v>=4}).sort((a,b)=>IM.get(b.id)-IM.get(a.id)||(b.pri||0)-(a.pri||0)||norm(a.name).localeCompare(norm(b.name),'ja'));
  bkBanner(h,S);const draw=(title,list,key,limitKey,limited)=>{const box=el('section','hs'),head=el('button'),open=!!S[key];head.append(el('span','',title),el('span','', (open?'▾ ':'▸ ')+list.length+'件'));head.onclick=()=>{const X=loadSet();X[key]=!open;saveSet(X);renderTree()};box.append(head);if(!open){h.append(box);return}const body=el('div','hs-body'),chosen=limited?(Number(S[limitKey])||10):list.length,shown=limited?list.slice(0,chosen):list;if(!shown.length)body.append(msg('ありません'));shown.forEach(n=>{const r=el('div','hr'),kind=n.type==='folder'?'📁 フォルダ':'📝 メモ',why=folderReason(n),reason=n.type==='folder'?'フォルダ重要度'+n.pri:(pathOf(n)+(why.length?' ・ '+why.join('、'):'' )+(n.pri>=4?' ・ メモ重要度'+n.pri:''));r.innerHTML='<span class="hn"><b>'+kind+'：</b>'+esc(n.name||'無題')+'<small class="reason">'+esc(reason)+'</small></span>';const ex=el('button','hp','詳細を展開 ▾');r.append(ex);const d=el('div','hr-detail');d.hidden=true;d.innerHTML='<p><b>タイトル：</b>'+esc(n.name||'無題')+'</p><p><b>種類：</b>'+kind+'</p><p><b>保存場所：</b>'+esc(pathOf(n)||'トップ画面')+'</p>'+(reason?'<p><b>理由：</b>'+esc(reason)+'</p>':'');const go=btn(d,n.type==='folder'?'このフォルダを開く':'このメモを開く');go.onclick=e=>{e.stopPropagation();openHighlight(n)};d.onclick=e=>{if(e.target!==go)openHighlight(n)};const toggle=()=>{d.hidden=!d.hidden;r.classList.toggle('expanded',!d.hidden);ex.textContent=d.hidden?'詳細を展開 ▾':'詳細を閉じる ▴'};ex.onclick=e=>{e.stopPropagation();toggle()};r.append(d);r.onclick=e=>{if(e.target!==ex&&!d.contains(e.target))toggle()};body.append(r)});if(limited&&list.length>10){const lim=el('div','limitbar','表示 '+Math.min(chosen,list.length)+' / '+list.length+'件');const more=k=>{const b=el('button','','＋'+k+'件');b.onclick=e=>{e.stopPropagation();saveSet({[limitKey]:chosen+k});renderTree()};lim.append(b)};if(chosen<list.length){more(20);if(list.length>200)more(100)}if(chosen>10){const b=el('button','','10件に戻す');b.onclick=e=>{e.stopPropagation();saveSet({[limitKey]:10});renderTree()};lim.append(b)}body.append(lim)}box.append(body);h.append(box)};
  draw('📌 ピン留め',pins,'pinOpen','pinLimit',false);draw('⭐ 重要なフォルダ',folders,'folderImpOpen','folderImpLimit',true);draw('⭐ 重要なメモ',notes,'noteImpOpen','noteImpLimit',true)}
 
 const txt=n=>(n.kind=='list'?(n.items||[]).map(i=>i.t).join(' '):(n.body||''))+' '+(n.tags||[]).map(t=>'#'+t).join(' ')+' '+((byId(n.cat)||{}).name||'');
 const pad=x=>String(x).padStart(2,'0');
+const NC=new WeakMap();const nTxt=n=>{const t=txt(n),c=NC.get(n);if(c&&c.t===t)return c.v;const v=norm(t);NC.set(n,{t,v});return v};
 function stars(n,after){const s=el('span');for(let i=1;i<=5;i++){const on=i<=(n.pri||0),b=el('button','st'+(on?'':' off'),on?'★':'☆');b.onclick=()=>{n.pri=n.pri===i?0:i;persist();after()};s.append(b)}return s}
 function toggleLock(n){n.lock=!n.lock;persist();render()}
 const MAN=`■ 基本
@@ -160,7 +160,8 @@ const MAN=`■ 基本
 ・Safariだけで使っていると、長く使わないときにデータが消えることがあります。必ずホーム画面に追加して使ってください
 ・消したものはゴミ箱から戻せます`;
 function tick(){const d=new Date();$('#hdc').textContent=d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' ('+'日月火水木金土'[d.getDay()]+') '+pad(d.getHours())+':'+pad(d.getMinutes())}
-function hd(){let t='📒 メモ帳',c='#0a7cff',k=1;const cc=mob()&&cur?byId(cur):null;if(tv){t='🗑 ゴミ箱';c='#d32f2f';k=0}else if(av){t='📦 アーカイブ';c='#8e4ec6';k=0}else if(q){t='🔍 検索';c='#30a46c';k=0}else if(cc){t='📁 '+cc.name;c='#6e6e73';k=0}$('#bk2').disabled=!canBack();$('#hd').style.background=c;$('#hdt').textContent=t;$('#hdc').hidden=!k;tick()}
+const VER='v1.1';
+function hd(){let t='📒 メモ帳',c='#0a7cff',k=1;const cc=mob()&&cur?byId(cur):null;if(tv){t='🗑 ゴミ箱';c='#d32f2f';k=0}else if(av){t='📦 アーカイブ';c='#8e4ec6';k=0}else if(q){t='🔍 検索';c='#30a46c';k=0}else if(cc){t='📁 '+cc.name;c='#6e6e73';k=0}$('#bk2').disabled=!canBack();$('#hd').style.background=c;$('#hdt').textContent=t;$('#hdv').textContent=VER;$('#hdc').hidden=!k;tick()}
 setInterval(tick,1000);
 const PAL=['#e5484d','#f5a000','#30a46c','#0a7cff','#8e4ec6','#8d8d8d'],SN={manual:'手動',name:'あいうえお',upd:'更新順',pri:'重要度'};
 let fs=1;const FZ=[.85,1,1.15,1.3,1.5],FN=['小','標準','大','特大','最大'];
@@ -175,10 +176,12 @@ function archive(n){if(n.lock&&!n.arch){dlg('アーカイブできません',(b,
  if(n.arch){const p=byId(n.parentId);n.arch=false;if(n.parentId&&(!p||inTrash(p)||inArch(p)))n.parentId=null}else{n.arch=true;if(sel&&(sel===n.id||isDesc(n.id,sel))){sel=null;document.body.classList.remove('edit')}}
  persist();render()}
 /* ---- 保存 ---- */
-const SNAP_MAX=20;let lastSnap=0,snapBusy=false,dirtyImp=false;
-const snapRead=()=>new Promise(r=>{if(!db)return r([]);try{const g=db.transaction('kv').objectStore('kv').get('snaps');g.onsuccess=()=>r(Array.isArray(g.result)?g.result:[]);g.onerror=()=>r([])}catch(e){r([])}});
-const snapWrite=a=>new Promise(r=>{if(!db)return r(false);try{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(a,'snaps');t.oncomplete=()=>r(true);t.onerror=()=>r(false)}catch(e){r(false)}});
-async function takeSnap(why){if(!db||snapBusy)return;snapBusy=true;try{const a=await snapRead();a.unshift({t:Date.now(),n:N.filter(x=>!x.sys).length,why,data:JSON.stringify(N)});if(a.length>SNAP_MAX)a.length=SNAP_MAX;await snapWrite(a);lastSnap=Date.now()}catch(e){}snapBusy=false}
+const SNAP_MAX=20,SNAP_CHARS=3e7;let lastSnap=0,snapBusy=false,dirtyImp=false;
+const kvGet=k=>new Promise(r=>{if(!db)return r(undefined);try{const g=db.transaction('kv').objectStore('kv').get(k);g.onsuccess=()=>r(g.result);g.onerror=()=>r(undefined)}catch(e){r(undefined)}});
+const kvSet=(k,v)=>new Promise(r=>{if(!db)return r(false);try{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}});
+const kvDel=k=>new Promise(r=>{if(!db)return r(false);try{const t=db.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}});
+async function snapIdx(){let a=await kvGet('snapidx');if(Array.isArray(a))return a;const old=await kvGet('snaps');a=[];if(Array.isArray(old)){for(const x of old){if(await kvSet('snap:'+x.t,x.data))a.push({t:x.t,n:x.n,why:x.why,len:(x.data||'').length})}await kvSet('snapidx',a);await kvDel('snaps')}return a}
+async function takeSnap(why){if(!db||snapBusy)return;snapBusy=true;try{const a=await snapIdx(),data=JSON.stringify(N),t=Date.now();if(!(await kvSet('snap:'+t,data)))throw 0;a.unshift({t,n:N.filter(x=>!x.sys).length,why,len:data.length});let sum=0;const keep=[];for(const x of a){sum+=x.len;if(keep.length<SNAP_MAX&&(keep.length<2||sum<=SNAP_CHARS))keep.push(x)}for(const x of a)if(!keep.includes(x))await kvDel('snap:'+x.t);await kvSet('snapidx',keep);lastSnap=t}catch(e){}snapBusy=false}
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('memo',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function load(){
  try{db=await idb();N=await new Promise(r=>{const g=db.transaction('kv').objectStore('kv').get('nodes');g.onsuccess=()=>r(g.result);g.onerror=()=>r(null)})}
@@ -190,7 +193,10 @@ async function load(){
   {id:'a3',type:'note',parentId:null,name:'はじめに',body:'左のツリーからメモを選んで編集できます。\n入力すると自動で保存されます。\n各行の「⋯」から名前変更・移動・並び替え・削除ができます。\n削除したものはゴミ箱から復元できます。',order:2,updatedAt:Date.now()}];
 }
 function persist(){const cn=byId(sel);if(cn&&importance(cn)>=4)dirtyImp=true;st='保存中…';badge(1);$('#meta').dataset.s=st;clearTimeout(tm);tm=setTimeout(flush,500);stamp()}
-function flush(){clearTimeout(tm);try{localStorage.setItem('nodes',JSON.stringify(N));if(db)db.transaction('kv','readwrite').objectStore('kv').put(N,'nodes')}catch(e){}const was=st=='保存中…';st='保存済み';stamp();if(was){const now=Date.now();if(now-lastSnap>864e5)takeSnap('毎日');else if(dirtyImp&&now-lastSnap>18e5)takeSnap('重要なメモ');dirtyImp=false;badge(0)}}
+let warned=0;function saveFail(){if(Date.now()-warned>30000){warned=Date.now();toast('保存できませんでした。メモを増やしすぎた可能性があります。バックアップを書き出してください')}}
+function flush(){clearTimeout(tm);let lsOk=true,dbOk=false;try{localStorage.setItem('nodes',JSON.stringify(N))}catch(e){lsOk=false;try{localStorage.removeItem('nodes')}catch(e2){}}
+ try{if(db){const t=db.transaction('kv','readwrite');t.objectStore('kv').put(N,'nodes');t.onerror=t.onabort=()=>saveFail();dbOk=true}}catch(e){dbOk=false}
+ if(!lsOk&&!dbOk)saveFail();const was=st=='保存中…';st='保存済み';stamp();if(was){const now=Date.now();if(now-lastSnap>864e5)takeSnap('毎日');else if(dirtyImp&&now-lastSnap>18e5)takeSnap('重要なメモ');dirtyImp=false;badge(0)}}
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 function stamp(){const n=byId(sel);$('#meta').textContent=st+(n&&n.updatedAt?' ・ 更新 '+new Date(n.updatedAt).toLocaleString('ja-JP'):'')}
 /* ---- 操作 ---- */
@@ -239,7 +245,7 @@ function bkBanner(h,S){const days=S.bkDays===0?0:(Number(S.bkDays)||7),now=Date.
  const box=el('section','hs bkb');box.append(el('p','','💾 '+(S.bk?'最後のバックアップから'+Math.floor((now-base)/864e5)+'日たちました':'まだバックアップしていません')));
  const r=el('div','bar');btn(r,'今すぐバックアップ',async()=>{const x=await doExport();if(x.ok){toast('✓ バックアップを書き出しました');renderTree()}else if(!x.cancel)toast('書き出せませんでした')});btn(r,'あとで',()=>{saveSet({bkSnooze:Date.now()+864e5});renderTree()});box.append(r);h.append(box)}
 function snapDlg(){dlg('自動コピー',(b,close)=>{const p=el('p','mu','最近の自動コピー(最大'+SNAP_MAX+'回分)です。1日1回と、重要なメモを書いたときに、自動で残ります。');b.append(p);const box=el('div');box.style.cssText='display:flex;flex-direction:column;gap:8px';b.append(box);
- snapRead().then(a=>{if(!a.length){p.textContent='まだ自動コピーがありません。';return}a.forEach(s=>btn(box,new Date(s.t).toLocaleString('ja-JP')+' ・ '+s.n+'件 ・ '+s.why,()=>{dlg('この時点に戻しますか？',(d2,c2)=>{d2.append(el('p','mu','今のメモは自動コピーとして残してから、この時点の内容に置き換えます。'));btn(d2,'戻す',async()=>{try{await takeSnap('戻す前');N=JSON.parse(s.data);sel=null;persist();c2();close();render()}catch(e){c2()}},'dg');btn(d2,'キャンセル',c2)})}))})})}
+ snapIdx().then(a=>{if(!a.length){p.textContent='まだ自動コピーがありません。';return}a.forEach(s=>btn(box,new Date(s.t).toLocaleString('ja-JP')+' ・ '+s.n+'件 ・ '+s.why,()=>{dlg('この時点に戻しますか？',(d2,c2)=>{d2.append(el('p','mu','今のメモは自動コピーとして残してから、この時点の内容に置き換えます。'));btn(d2,'戻す',async()=>{try{const data=await kvGet('snap:'+s.t);if(!data)throw 0;const arr=JSON.parse(data);await takeSnap('戻す前');N=arr;sel=null;persist();c2();close();render()}catch(e){c2();toast('戻せませんでした')}},'dg');btn(d2,'キャンセル',c2)})}))})})}
 function backup(){dlg('バックアップ',(b,close)=>{
  const info=el('p','mu',''),msg2=el('p','mu','');
  const last=(loadSet()||{}).bk;info.textContent='メモ '+N.filter(x=>!x.sys).length+'件'+(last?' ・ 最後のバックアップ '+new Date(last).toLocaleString('ja-JP'):' ・ まだバックアップしていません');
@@ -292,7 +298,7 @@ function renderTree(){
   else t.append(msg('ゴミ箱は空です'));
   top.forEach(n=>{const r=el('div','row');r.append(el('span','',n.type=='folder'?'📁':'📝'),el('span','nm',n.name));
    btn(r,'復元',()=>restore(n));btn(r,'削除',()=>dlg('完全に削除しますか？',(d,c)=>{btn(d,'削除する',()=>{purge(n);c()},'dg');btn(d,'キャンセル',c)}),'dg');t.append(r)});return}
- if(q){const s=norm(q),res=N.filter(n=>!inTrash(n)&&!n.sys&&(norm(n.name).includes(s)||norm(txt(n)).includes(s)));
+ if(q){const s=norm(q),res=N.filter(n=>!inTrash(n)&&!n.sys&&(norm(n.name).includes(s)||nTxt(n).includes(s)));
   if(!res.length)t.append(msg('見つかりません'));res.forEach(n=>t.append(row(n,0,true)));return}
  if(mob()){const c=byId(cur);if(cur&&(!c||inTrash(c)))cur=null;const cc=byId(cur);if(cc){const u=el('div','row up','‹ '+(byId(cc.parentId)?byId(cc.parentId).name:'最上位')+' へ戻る');u.onclick=()=>{cur=cc.parentId;render()};const h=el('div','pth','現在: '+(pathOf(cc)?pathOf(cc)+' / ':'')+cc.name);h.style.padding='0 12px 4px';t.append(u,h)}kids(cur).forEach(n=>t.append(row(n,0)));return}
  const walk=(p,d)=>kids(p).forEach(n=>{t.append(row(n,d));if(n.type=='folder'&&n.open)walk(n.id,d+1)});walk(null,0)}
@@ -346,7 +352,7 @@ let bt=null;function badge(p){const e=$('#sv');clearTimeout(bt);e.textContent=p?
 const canBack=()=>document.body.classList.contains('edit')||tv||av||!!q||(mob()&&!!cur);
 function goBack(){if(document.body.classList.contains('edit')){$('#back').click();return}if(tv||av||q){tv=false;av=false;q='';$('#q').value='';renderTree();return}if(mob()&&cur){const c=byId(cur);cur=c?c.parentId:null;render()}}
 $('#bk2').onclick=goBack;$('#bk3').onclick=goBack;
-document.querySelectorAll('#rtbar [data-cmd]').forEach(b=>b.onclick=()=>{const n=byId(sel);if(!n||n.lock)return;$('#bd').focus();document.execCommand(b.dataset.cmd,false,b.dataset.value||null);$('#bd').dispatchEvent(new Event('input'))});$('#rtcolor').oninput=e=>{const n=byId(sel);if(!n||n.lock)return;$('#bd').focus();document.execCommand('foreColor',false,e.target.value);$('#bd').dispatchEvent(new Event('input'))};$('#rtheading').onchange=e=>{const n=byId(sel);if(!n||n.lock)return;$('#bd').focus();document.execCommand('formatBlock',false,e.target.value);$('#bd').dispatchEvent(new Event('input'))};$('#rtlink').onclick=()=>{const n=byId(sel);if(!n||n.lock)return;const selection=window.getSelection(),label=(selection&&selection.toString())||prompt('リンクにする文字','Yahooメール');if(!label)return;let u=prompt('リンク先（URLまたはメールアドレス）','https://');if(!u)return;u=u.trim();if(u.indexOf('@')>0&&u.indexOf('@')<u.length-1&&u.indexOf(' ')<0)u='mailto:'+u;else if(!(u.toLowerCase().startsWith('http://')||u.toLowerCase().startsWith('https://')))u='https://'+u;$('#bd').focus();if(selection&&selection.toString())document.execCommand('createLink',false,u);else document.execCommand('insertHTML',false,'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(label)+'</a>');$('#bd').dispatchEvent(new Event('input'))};$('#rtunlink').onclick=()=>{const n=byId(sel);if(!n||n.lock)return;$('#bd').focus();document.execCommand('unlink');$('#bd').dispatchEvent(new Event('input'))};
+document.querySelectorAll('#rtbar [data-cmd]').forEach(b=>b.onclick=()=>{const n=byId(sel);if(!n||n.lock)return;$('#bd').focus();document.execCommand(b.dataset.cmd,false,b.dataset.value||null);$('#bd').dispatchEvent(new Event('input'))});$('#rtcolor').oninput=e=>{const n=byId(sel);if(!n||n.lock)return;$('#bd').focus();document.execCommand('foreColor',false,e.target.value);$('#bd').dispatchEvent(new Event('input'))};$('#rtheading').onchange=e=>{const n=byId(sel);if(!n||n.lock)return;$('#bd').focus();document.execCommand('formatBlock',false,e.target.value);$('#bd').dispatchEvent(new Event('input'))};$('#rtlink').onclick=()=>{const n=byId(sel);if(!n||n.lock)return;const selection=window.getSelection(),selTxt=selection?selection.toString():'',rng=selection&&selection.rangeCount?selection.getRangeAt(0).cloneRange():null;dlg('リンク',(b,close)=>{const li=el('input'),ui=el('input');li.placeholder='リンクにする文字';li.value=selTxt;ui.placeholder='リンク先（URLまたはメールアドレス）';ui.value='https://';if(!selTxt)b.append(li);b.append(ui);btn(b,'OK',()=>{const label=selTxt||li.value.trim();let u=ui.value.trim();if(!label||!u)return;if(u.indexOf('@')>0&&u.indexOf('@')<u.length-1&&u.indexOf(' ')<0)u='mailto:'+u;else if(!(u.toLowerCase().startsWith('http://')||u.toLowerCase().startsWith('https://')))u='https://'+u;close();$('#bd').focus();if(rng){const s2=window.getSelection();s2.removeAllRanges();s2.addRange(rng)}if(selTxt)document.execCommand('createLink',false,u);else document.execCommand('insertHTML',false,'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(label)+'</a>');$('#bd').dispatchEvent(new Event('input'))})})};$('#rtunlink').onclick=()=>{const n=byId(sel);if(!n||n.lock)return;$('#bd').focus();document.execCommand('unlink');$('#bd').dispatchEvent(new Event('input'))};
 /* ---- イベント ---- */
 $('#q').oninput=e=>{q=e.target.value.trim();tv=false;av=false;renderTree()};addEventListener('resize',renderTree);
 $('#nf').onclick=()=>add('folder',curParent());$('#nn').onclick=()=>add('note',curParent());
@@ -357,6 +363,6 @@ $('#ti').oninput=e=>{const n=byId(sel);if(!n)return;n.name=e.target.value;n.upda
 $('#bd').oninput=e=>{const n=byId(sel);if(!n||n.lock)return;n.html=e.target.innerHTML;n.body=htmlToText(n.html);n.updatedAt=Date.now();persist();if(q)renderTree()};
 $('#tree').ondragover=e=>{if(drag)e.preventDefault()};
 $('#tree').ondrop=e=>{if(e.target===$('#tree')&&drag){e.preventDefault();move(drag,null);drag=null;render()}};
-load().then(async()=>{try{const a=await snapRead();lastSnap=a[0]?a[0].t:0}catch(e){}const o=N.find(x=>x.id=='a3'&&(x.name=='はじめに'||x.name=='取説'));if(o&&o.manV!==5){o.name='取説';o.body=MAN;o.manV=5;delete o.html;persist()}render()});
+load().then(async()=>{try{const a=await snapIdx();lastSnap=a[0]?a[0].t:0}catch(e){}const o=N.find(x=>x.id=='a3'&&(x.name=='はじめに'||x.name=='取説'));if(o&&o.manV!==5){o.name='取説';o.body=MAN;o.manV=5;delete o.html;persist()}render()});
 </script>
 </body></html>
